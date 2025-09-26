@@ -1,0 +1,169 @@
+{% extends '@EasyAdmin/layout.html.twig' %}
+
+{% block head_stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+{% endblock %}
+
+{% block main %}
+    <div id="chat-container" class="chat-container">
+        <h2 class="chat-title">Query Interface</h2>
+        <div id="chat-messages" class="chat-messages">
+            <!-- Chat messages will be dynamically inserted here -->
+        </div>
+        <form id="chat-form" class="chat-form">
+            <div id="suggestions" class="suggestions"></div>
+            <textarea style="caret-color:var(--ea-primary-color-hover);height: 400px;" type="text" id="chat-input" class="chat-input" placeholder="Type your message..." required></textarea>
+        </form>
+        <button type="submit" class="chat-submit">Send</button>
+        <button type="submit" class="chat-submit">Create Function</button>
+        <button id="clear-messages" class="clear-messages">Clear Messages</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const sendButton = document.querySelector('.chat-submit'); // "Send" button
+            const createFunctionButton = document.querySelector('.chat-submit:nth-of-type(2)'); // "Create Function" button
+            const chatInput = document.getElementById('chat-input');
+            const chatMessages = document.getElementById('chat-messages');
+            const suggestionsContainer = document.getElementById('suggestions');
+            const clearButton = document.getElementById('clear-messages');
+
+            chatInput.addEventListener('input', function() {
+                const input = chatInput.value;
+
+                if (input[input.length - 1] === '$') {
+                    const data = ['param:'];
+                    console.log('Showing static suggestions:', data); // Log the data
+                    showSuggestions(data);
+                } else if (input[input.length - 1] === '*') {
+                    const data = ['context:'];
+                    console.log('Showing static suggestions:', data); // Log the data
+                    showSuggestions(data);
+                } else if (input[input.length - 1] === '#') {
+                    const data = ['with:', 'trans:', 'pipe:', 'settings:', 'fun:'];
+                    console.log('Showing static suggestions:', data); // Log the data
+                    showSuggestions(data);
+                } else if (input[input.length - 1] === '@') {
+                    const url = '{{ path('aql_agent_names') }}';
+
+                    fetch(url, {
+                        method: 'GET',
+                    })
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error('Network response was not ok');
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            console.log('Fetched suggestions:', data);
+                            showSuggestions(data);
+                        })
+                        .catch(error => {
+                            console.error('Error fetching data:', error);
+                        });
+                } else {
+                    clearSuggestions();
+                }
+            });
+
+            sendButton.addEventListener('click', function(event) {
+                event.preventDefault();
+                handleSend('{{ path('aql_query_processor') }}');
+            });
+
+            createFunctionButton.addEventListener('click', function(event) {
+                event.preventDefault();
+                handleSend('{{ path('aql_function_index') }}'); // Call the "Create Function" route
+            });
+
+            clearButton.addEventListener('click', function() {
+                chatMessages.innerHTML = '';
+            });
+
+            function handleSend(url) {
+                const message = chatInput.value.trim();
+                if (message) {
+                    fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ query: message }),
+                    })
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error('Network response was not ok');
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            if (data.status === 'ok') {
+                                notifyUser('Message sent successfully!');
+                                addMessage('user', message);
+                            } else {
+                                notifyUser('Error: Invalid input.', true);
+                            }
+                        })
+                        .catch(error => {
+                            notifyUser('Error sending message. Please try again.', true);
+                            console.error('Error fetching data:', error);
+                        });
+                } else {
+                    notifyUser('Input cannot be empty.', true);
+                }
+            }
+
+            function addMessage(sender, text) {
+                const messageElement = document.createElement('div');
+                messageElement.classList.add('chat-message');
+                if (sender === 'user') {
+                    messageElement.classList.add('user');
+                }
+                messageElement.textContent = text;
+                chatMessages.appendChild(messageElement);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            function notifyUser(message, isError = false) {
+                const notification = document.createElement('div');
+                notification.classList.add('notification');
+                if (isError) {
+                    notification.classList.add('error');
+                } else {
+                    notification.classList.add('success');
+                }
+                notification.textContent = message;
+
+                document.body.appendChild(notification);
+
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000); // Remove the notification after 3 seconds
+            }
+
+            function showSuggestions(suggestions) {
+                clearSuggestions();
+                suggestions.forEach(suggestion => {
+                    const suggestionElement = document.createElement('div');
+                    suggestionElement.classList.add('suggestion-item');
+                    suggestionElement.textContent = suggestion;
+                    suggestionElement.addEventListener('click', () => {
+                        chatInput.value += suggestion;
+                        clearSuggestions();
+                    });
+
+                    suggestionsContainer.appendChild(suggestionElement);
+                });
+                suggestionsContainer.style.display = 'block';
+            }
+
+            function clearSuggestions() {
+                suggestionsContainer.innerHTML = '';
+                suggestionsContainer.style.display = 'none';
+            }
+        });
+
+    </script>
+{% endblock %}

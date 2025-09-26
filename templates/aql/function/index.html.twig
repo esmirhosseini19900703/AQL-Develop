@@ -1,0 +1,19 @@
+{% extends '@EasyAdmin/layout.html.twig' %}
+
+{% block main %}
+    <h2>Functions area</h2>
+    <table class="table">
+        <thead>
+        <tr>
+            <th>Name</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for functionName in functions %}
+            <tr>
+                <td>{{ functionName }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

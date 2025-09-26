@@ -1,0 +1,31 @@
+{% extends '@EasyAdmin/layout.html.twig' %}
+
+{% block main %}
+    <h1>Settings</h1>
+
+    <table class="table">
+        <thead>
+        <tr>
+            <th>Name</th>
+            <th>Description</th>
+            <th>Parameters</th>
+            <th>Status</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for item in agents %}
+            <tr>
+                <td>{{ item.getAgentName }}</td>
+                <td>{{ item.getDescription }}</td>
+                <td>
+                    {% for key, parameter in item.getParameters %}
+                        <span>{{ key }}::{{ parameter }}</span>
+                        <br>
+                    {% endfor %}
+                </td>
+                <td>{{ item.getAgentStatus }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

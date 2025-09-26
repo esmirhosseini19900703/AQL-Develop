@@ -1,0 +1,146 @@
+.chat-container {
+    max-width: 600px;
+    margin: 20px auto;
+    padding: 20px;
+    border: 1px solid var(--ea-border-color);
+    border-radius: 8px;
+    background-color: var(--ea-content-bg-color);
+    color: var(--ea-text-color);
+}
+
+.chat-title {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.chat-messages {
+    max-height: 400px;
+    overflow-y: auto;
+    margin-bottom: 20px;
+    padding: 10px;
+    border: 1px solid var(--ea-border-color);
+    border-radius: 8px;
+    background-color: var(--ea-input-bg-color);
+}
+
+.chat-form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.chat-input {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid var(--ea-border-color);
+    border-radius: 8px;
+    background-color: var(--ea-input-bg-color);
+    color: var(--ea-input-text-color);
+}
+
+.chat-submit,
+.clear-messages {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    background-color: var(--ea-primary-color);
+    color: var(--ea-primary-contrast-color);
+    cursor: pointer;
+}
+
+.chat-submit:hover,
+.clear-messages:hover {
+    background-color: var(--ea-primary-color-hover);
+}
+
+/* Syntax highlighting styles */
+#syntax-highlighting-container {
+    position: relative;
+}
+
+#highlighted-text {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    white-space: pre-wrap;
+    font-family: inherit;
+    padding: 10px;
+    color: transparent;
+}
+
+#chat-input {
+    position: relative;
+    background: transparent;
+    caret-color: black;
+    font-family: inherit;
+    width: 100%;
+    padding: 10px;
+}
+
+.highlight-command {
+    color: blue;
+    font-weight: bold;
+}
+
+.highlight-arg {
+    color: green;
+}
+
+.highlight-operator {
+    color: orange;
+    font-weight: bold;
+}
+
+.suggestions {
+    background: var(--ea-primary-color-hover);
+    border: 1px solid #ccc;
+    max-height: 200px;
+    overflow-y: auto;
+    width: calc(100% - 20px);
+    z-index: 1000;
+    display: none;
+}
+
+.suggestion-item {
+    padding: 10px;
+    cursor: pointer;
+}
+
+.suggestion-item:hover {
+    background-color: #f0f0f0;
+}
+
+
+.notification {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    padding: 10px 20px;
+    border-radius: 5px;
+    font-size: 14px;
+    z-index: 1000;
+    color: #fff;
+    animation: fade-in 0.3s ease;
+}
+
+.notification.success {
+    background-color: #4caf50;
+}
+
+.notification.error {
+    background-color: #f44336;
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

@@ -1,0 +1,175 @@
+{% extends '@EasyAdmin/layout.html.twig' %}
+
+{% block head_stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+{% endblock %}
+
+{% block main %}
+    <div id="chat-container" class="chat-container">
+        <h2 class="chat-title">Chat Interface</h2>
+
+        <!-- Tool Selection Section -->
+        <div id="tool-selection" class="tool-selection">
+            <select id="tool-select" class="tool-select" multiple="multiple">
+                <!-- Options will be dynamically loaded -->
+            </select>
+        </div>
+
+        <div id="chat-messages" class="chat-messages">
+            <!-- Chat messages will be dynamically inserted here -->
+        </div>
+        <form id="chat-form" class="chat-form">
+            <textarea style="caret-color:var(--ea-primary-color-hover);height: 200px;" id="chat-input"
+                      class="chat-input" placeholder="Type your message..." required></textarea>
+        </form>
+        <button type="submit" class="chat-submit">Send</button>
+        <button id="clear-messages" class="clear-messages" type="button">Clear Messages</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const toolSelect = document.getElementById('tool-select');
+            const sendButton = document.querySelector('.chat-submit');
+            const chatInput = document.getElementById('chat-input');
+            const chatMessages = document.getElementById('chat-messages');
+            const clearButton = document.getElementById('clear-messages');
+
+            let chatHistory = []; // Initialize an empty chat history
+
+            // Fetch tool list from the server
+            fetch('{{ path('aql_function_list_json') }}')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Failed to fetch functions');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    const functions = data.functions;
+                    // Populate the select element with the fetched functions
+                    functions.forEach(func => {
+                        const option = document.createElement('option');
+                        option.value = func;
+                        option.textContent = func;
+                        toolSelect.appendChild(option);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error fetching functions:', error);
+                });
+
+            // Event listener for the Send button
+            sendButton.addEventListener('click', function (event) {
+                event.preventDefault();
+                handleSend('{{ path('aql_chat_processor') }}');
+            });
+
+            // Event listener for the Clear Messages button
+            clearButton.addEventListener('click', function () {
+                chatMessages.innerHTML = '';
+                chatHistory = []; // Clear the chat history locally
+            });
+
+            // Handle sending messages to the server
+            function handleSend(url) {
+                const message = chatInput.value.trim();
+                const selectedTools = Array.from(toolSelect.selectedOptions).map(option => option.value);
+
+                if (message) {
+                    // Add the user's message locally
+                    chatHistory.push({ role: 'user', content: message });
+                    addMessage('user', message); // Display the user's message immediately
+                    chatInput.value = ''; // Clear the input field
+
+                    // Send the chat history and selected tools to the server
+                    fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            query: message,
+                            history: chatHistory,
+                            tools: selectedTools, // Include selected tools
+                        }),
+                    })
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error('Network response was not ok');
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            if (data.status === 'ok') {
+                                chatHistory = data.history; // Update the local chat history
+                                const aiResponse = chatHistory[chatHistory.length - 1].content; // Get the latest AI response
+                                addMessage('assistant', aiResponse); // Display the AI's response
+                            } else {
+                                notifyUser('Error: ' + data.message, true);
+                            }
+                        })
+                        .catch(error => {
+                            notifyUser('Error sending message. Please try again.', true);
+                            console.error('Error fetching data:', error);
+                        });
+                } else {
+                    notifyUser('Input cannot be empty.', true);
+                }
+            }
+
+            // Add a message to the chat interface
+            function addMessage(role, text) {
+                const messageElement = document.createElement('div');
+                messageElement.classList.add('chat-message');
+                if (role === 'user') {
+                    messageElement.classList.add('user');
+                } else if (role === 'assistant') {
+                    messageElement.classList.add('assistant');
+                }
+                messageElement.textContent = text;
+                chatMessages.appendChild(messageElement);
+                chatMessages.scrollTop = chatMessages.scrollHeight; // Scroll to the bottom
+            }
+
+            // Display a notification to the user
+            function notifyUser(message, isError = false) {
+                const notification = document.createElement('div');
+                notification.classList.add('notification');
+                if (isError) {
+                    notification.style.backgroundColor = '#f8d7da';
+                    notification.style.color = '#721c24';
+                } else {
+                    notification.style.backgroundColor = '#d4edda';
+                    notification.style.color = '#155724';
+                }
+                notification.textContent = message;
+
+                document.body.appendChild(notification);
+
+                setTimeout(() => {
+                    notification.remove();
+                }, 3000); // Remove the notification after 3 seconds
+            }
+        });
+    </script>
+
+    <style>
+        .tool-selection {
+            margin-bottom: 20px;
+        }
+
+        .tool-select {
+            width: 100%;
+            height: auto;
+            min-height: 100px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 10px;
+            font-size: 16px;
+            background-color: #fff;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+    </style>
+{% endblock %}
